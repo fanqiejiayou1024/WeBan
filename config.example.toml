@@ -37,15 +37,15 @@ exam_mode = "perfect"
 # false = 在终端中等待手动输入答案
 random_answer = true
 
-# 每个学习任务的最少停留时长（秒）
+# 每门课学习时长："基础秒数,随机上限秒数"（实际 = 基础 + 0~上限 的随机值）
 # 过快不会记录学习进度，数值越大越稳妥，但整体耗时也会越长
-study_time = 30
+study_time = "20,10"
 
 # 视频课程学习倍速：完课前按 视频时长/倍速 等待，与真人播放行为对齐，降低风控抽检概率
-# 1 = 按视频实际时长等待（默认，最稳妥）
-# 2 = 按视频时长的一半等待（2 倍速播放；实测样本不足，新账号首门课被抽检概率较高，不建议新号使用）
+# 2 = 按视频时长的一半等待（2 倍速播放，默认）
+# 1 = 按视频实际时长等待（最稳妥，新账号首门课被抽检概率更低）
 # 0 = 不等待视频时长，直接按上面的 study_time 学习时长完课
-video_speed = 1
+video_speed = 2
 
 # 对未加载 apicenext.js 的课程是否补发 jupiter 翻页轨迹（默认关闭，完全对齐官方页面行为）
 # 官方前端只有加载 apicenext.js 的课程会调 jupiter 上报轨迹；个别学校
@@ -70,18 +70,17 @@ exam_submit_match_rate = 90
 # 实际并发数 = min(账号数, max_workers)
 max_workers = 5
 
-# 浏览器可执行文件路径
-# 留空则自动检测系统中已安装的 Chrome / Chromium / Edge
+# 本地验证码服务使用的浏览器可执行文件路径
+# 留空时优先复用 CDP 浏览器，再检测 Playwright 缓存与系统 Chrome / Chromium / Edge
 # macOS 示例: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # Windows 示例: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 # Linux 示例: "/usr/bin/google-chrome-stable"
 browser_path = ""
 
-# CDP 远程调试（连接已有浏览器实例，适用于 Docker 等无法直接启动浏览器的场景）
+# CDP 远程调试：让本地验证码服务连接已有浏览器实例
 # 在宿主机启动 Chrome 时加上: chrome --remote-debugging-port=9222
-# 然后填写以下两项，nodriver 将通过 CDP 连接该浏览器，不再启动本地浏览器
-# 注意: cdp_host 和 cdp_port 需同时设置才生效
-# Docker 环境会自动检测，无需手动配置
+# cdp_host 和 cdp_port 需同时设置才生效
+# 未指定时会先尝试本机 127.0.0.1:9222；Docker server/all 在此运行 Obscura
 cdp_host = ""
 cdp_port = 0
 
@@ -93,7 +92,8 @@ debug = false
 #   1. 命令行参数（--config / --data-dir / --non-interactive / --study-mode /
 #      --exam-mode / --random-answer / --study-time / --video-speed /
 #      --exam-question-time / --exam-submit-match-rate / --browser-path /
-#      --cdp-host / --cdp-port / --jupiter-fallback / --max-workers / --debug /
+#      --cdp-host / --cdp-port / --captcha-url / --captcha-token /
+#      --jupiter-fallback / --max-workers / --debug /
 #      --tenant-name / --username / --password / --user-id / --token /
 #      --ai-enable / --ai-base-url / --ai-api-key / --ai-model / --ai-timeout /
 #      --ai-max-retries）
@@ -101,6 +101,7 @@ debug = false
 #      WB_RANDOM_ANSWER / WB_STUDY_TIME / WB_VIDEO_SPEED /
 #      WB_EXAM_QUESTION_TIME / WB_EXAM_SUBMIT_MATCH_RATE / WB_BROWSER_PATH /
 #      WB_CDP_HOST / WB_CDP_PORT / WB_JUPITER_FALLBACK / WB_MAX_WORKERS /
+#      WB_CAPTCHA_URL / WB_CAPTCHA_TOKEN /
 #      WB_DEBUG / WB_TENANT_NAME / WB_USERNAME / WB_PASSWORD / WB_USER_ID /
 #      WB_TOKEN / WB_AI_ENABLE / WB_AI_BASE_URL / WB_AI_API_KEY / WB_AI_MODEL /
 #      WB_AI_TIMEOUT / WB_AI_MAX_RETRIES / WB_CONFIG / WB_DATA_DIR）
@@ -123,8 +124,14 @@ debug = false
 #   docker run -v ./data:/app/data hangyi/weban
 #   - 镜像默认已设 WB_DATA_DIR=/app/data 与 ENVIRONMENT=docker，
 #     数据目录挂载 ./data:/app/data 后 config.toml/logs/answer 都会持久化
-#   - 首次运行会在数据目录生成 config.example.toml 模板，填写账号后重跑
+#   - 首次运行会在数据目录生成 config.toml 模板，填写账号后重跑
 #
+# 验证码服务负责登录图、课程点选与考试无感验证。
+# 本地回环地址会自动启动或复用服务，默认 http://127.0.0.1:8765。
+# 改用远程服务时，浏览器在远端运行；captcha_token 填该服务的令牌。
+# captcha_url = "http://127.0.0.1:8765"
+# captcha_token = ""
+
 # AI 答题设置
 [ai]
 # 是否启用 AI 搜题功能（当题库无匹配时，优先采用 AI 搜题解答，AI 答题失败将回退到随机答题的配置）
